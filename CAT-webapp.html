@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title id="pageTitle">C.A.T — Calm Anxiety Tool</title>
+  <meta name="description" content="C.A.T — a tiny calming button with grounding prompts (and optional cat silliness). Offline, private, and lightweight." />
+  <style>
+    :root{
+      --bg:#0b0f14; --card:#121826; --text:#e8eef7; --muted:#9fb0c7;
+      --accent:#f59e0b; --accent2:#d97706; --good:#22c55e; --line:rgba(255,255,255,.09);
+    }
+    *{ box-sizing:border-box; font-family: system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; }
+    body{
+      margin:0; color:var(--text);
+      background: radial-gradient(1200px 800px at 50% -10%, #2b2a46 0%, var(--bg) 55%);
+      min-height:100vh; display:flex; align-items:center; justify-content:center; padding:18px;
+    }
+    .wrap{ width:min(1020px, 100%); display:grid; gap:16px; grid-template-columns: 1.15fr 0.85fr; }
+    @media (max-width: 920px){ .wrap{ grid-template-columns:1fr; } }
+    .card{
+      background:rgba(18,24,38,.92); border:1px solid var(--line);
+      border-radius:18px; padding:18px; box-shadow: 0 12px 40px rgba(0,0,0,.35);
+    }
+    h1{ margin:0 0 6px; font-size:22px; letter-spacing:.2px; }
+    .sub{ margin:0 0 14px; color:var(--muted); font-size:14px; line-height:1.4; }
+    .titleRow{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .tag{ padding:6px 10px; border-radius:999px; border:1px solid var(--line); color:var(--muted); font-size:12px; }
+    .button{
+      width:100%; aspect-ratio: 2.0/1; border-radius:26px; border:0; cursor:pointer;
+      background: linear-gradient(180deg, var(--accent) 0%, var(--accent2) 100%);
+      box-shadow: 0 12px 0 rgba(0,0,0,.25), 0 28px 60px rgba(245,158,11,.20);
+      color:white; font-size:28px; font-weight:850; letter-spacing:.4px;
+      display:flex; align-items:center; justify-content:center; gap:10px; user-select:none;
+    }
+    .button:active{ transform: translateY(6px); box-shadow: 0 6px 0 rgba(0,0,0,.25), 0 16px 40px rgba(245,158,11,.15); }
+    .prompt{
+      margin-top:14px; padding:14px; border-radius:14px;
+      background: rgba(255,255,255,.06); border:1px solid var(--line);
+      min-height:92px; display:flex; align-items:center;
+      font-size:18px; line-height:1.35;
+    }
+    .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:12px; }
+    .pill{
+      padding:8px 10px; border-radius:999px; background: rgba(255,255,255,.06);
+      border:1px solid var(--line); color:var(--muted); font-size:13px;
+      display:flex; align-items:center; gap:8px;
+    }
+    .toggle{ display:flex; gap:8px; align-items:center; cursor:pointer; user-select:none; }
+    input[type="checkbox"]{ width:18px; height:18px; }
+    .smallbtn{
+      border:1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06);
+      color:var(--text); padding:9px 12px; border-radius:12px; cursor:pointer; font-weight:700;
+    }
+    .smallbtn:hover{ background: rgba(255,255,255,.09); }
+    .kpi{ display:grid; gap:10px; grid-template-columns:1fr 1fr; }
+    .box{ padding:12px; border-radius:14px; background: rgba(255,255,255,.06); border:1px solid var(--line); }
+    .num{ font-size:22px; font-weight:900; margin:0; }
+    .lbl{ margin:2px 0 0; color:var(--muted); font-size:12px; line-height:1.2; }
+    .hint{ margin-top:12px; color:var(--muted); font-size:13px; line-height:1.45; }
+    .ok{ color:var(--good); font-weight:800; }
+    .footer{ margin-top:10px; color:var(--muted); font-size:12px; line-height:1.35; }
+    .sparkWrap{ margin-top:10px; padding:10px; border-radius:14px; background: rgba(255,255,255,.04); border:1px dashed rgba(255,255,255,.14); }
+    .sparkHdr{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; }
+    .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    .warn{ color:#fb7185; font-weight:750; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="card">
+      <div class="titleRow">
+        <div>
+          <h1>C.A.T</h1>
+          <p id="headline" class="sub"><span id="headlineStrong" class="ok">Calming Anxiety Tool.</span> <span id="headlineRest">Tap when you notice anxiety rising. Do the prompt, then carry on.</span></p>
+        </div>
+        <div id="tagline" class="tag">Private • Offline • No accounts</div>
+      </div>
+
+      <button id="bigButton" class="button" aria-label="Tap C.A.T">
+        <span id="tapLabel">🐾 Tap C.A.T</span>
+      </button>
+
+      <div id="prompt" class="prompt">
+        <span id="readyText">Ready. Tap when you notice anxiety rising (not every tiny moment).</span>
+      </div>
+
+      <div class="row">
+        <label class="toggle pill" title="Speak the prompt out loud (may require a tap once first on mobile).">
+          <input id="voiceToggle" type="checkbox" />
+          <span class="pillTextVoice" id="voiceLabel">🔊 Voice</span>
+        </label>
+
+        <label class="toggle pill" title="Cat silliness: humour can help break threat mode.">
+          <input id="playfulToggle" type="checkbox" checked />
+          <span class="pillTextPlay" id="playLabel">😺 Cat mode</span>
+        </label>
+
+        <label class="pill" style="display:flex;align-items:center;gap:8px" title="Language">
+          🌍 <span id="langLabel" style="color:var(--muted);font-size:13px;">Language</span>
+          <select id="langSelect" aria-label="Language" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:var(--text);border-radius:10px;padding:7px 8px;outline:none;">
+            <option value="en">English</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="es">Español</option>
+            <option value="it">Italiano</option>
+          </select>
+        </label>
+
+        <button id="newPrompt" class="smallbtn" type="button"><span id="newPromptLabel">New prompt</span></button>
+        <button id="resetToday" class="smallbtn" type="button" title="Clears today's count only."><span id="resetTodayLabel">Reset today</span></button>
+        <button id="clearAll" class="smallbtn" type="button" title="Clears all stored data on this device."><span id="clearAllLabel">Clear all</span></button>
+      </div>
+
+      <p class="hint">
+        <span id="hintLine1">This is a quick grounding tool — not a substitute for medical care.</span>
+        <span id="hintLine2">Best practice: use it when you notice a <span class="warn">spiral / worry loop</span>, then return to life.</span>
+      </p>
+
+      <div class="footer">
+        <span id="footerLine">Data stays on this device using <span class="mono">localStorage</span>. Nothing is uploaded anywhere.</span>
+      </div>
+    </section>
+
+    <aside class="card">
+      <h1 id="progressTitle">Progress</h1>
+      <p id="progressSub" class="sub">Gentle stats. Try not to stare at them all day.</p>
+
+      <div class="kpi">
+        <div class="box">
+          <p id="todayNum" class="num">0</p>
+          <p id="lblToday" class="lbl">Taps today</p>
+        </div>
+        <div class="box">
+          <p id="avg30Num" class="num">0</p>
+          <p id="lblAvg" class="lbl">Average taps (last 30 days)</p>
+        </div>
+        <div class="box">
+          <p id="daysUsedNum" class="num">0</p>
+          <p id="lblDays" class="lbl">Days used (last 30 days)</p>
+        </div>
+        <div class="box">
+          <p id="bestGapNum" class="num">—</p>
+          <p id="lblGap" class="lbl">Longest “no tap” gap today</p>
+        </div>
+      </div>
+
+      <div class="sparkWrap">
+        <div class="sparkHdr">
+          <div id="sparkHdrLabel" class="sub" style="margin:0">Last 30 days (taps/day)</div>
+          <div id="trendTxt" class="tag mono">trend: —</div>
+        </div>
+        <svg id="spark" viewBox="0 0 300 80" width="100%" height="80" aria-label="Last 30 days sparkline">
+          <path id="sparkPath" d="" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2" />
+          <path id="sparkBase" d="M0 79 H300" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1" />
+        </svg>
+        <div class="hint" style="margin-top:8px">
+          <span id="sparkHint">Progress often looks like: fewer urgent taps, longer gaps, and faster return to what matters (even if anxiety still pops up).</span>
+        </div>
+      </div>
+
+      <div class="footer">
+        <span id="progressFooter">If you want a daily “one look” routine: check stats once in the evening, not during the day.</span>
+      </div>
+    </aside>
+  </div>
+
+<script>
+const I18N = {"en": {"ui": {"pageTitle": "C.A.T — Calm Anxiety Tool", "headlineStrong": "Calming Anxiety Tool.", "headlineRest": "Tap when you notice anxiety rising. Do the prompt, then carry on.", "tagline": "Private • Offline • No accounts", "tapLabel": "🐾 Tap C.A.T", "readyText": "Ready. Tap when you notice anxiety rising (not every tiny moment).", "voice": "🔊 Voice", "playful": "😺 Cat mode", "newPrompt": "New prompt", "resetToday": "Reset today", "clearAll": "Clear all", "hint1": "This is a quick grounding tool — not a substitute for medical care.", "hint2": "Best practice: use it when you notice a <span class=\"warn\">spiral / worry loop</span>, then return to life.", "footer": "Data stays on this device using <span class=\"mono\">localStorage</span>. Nothing is uploaded anywhere.", "progressTitle": "Progress", "progressSub": "Gentle stats. Try not to stare at them all day.", "lblToday": "Taps today", "lblAvg": "Average taps (last 30 days)", "lblDays": "Days used (last 30 days)", "lblGap": "Longest “no tap” gap today", "sparkHdr": "Last 30 days (taps/day)", "sparkHint": "Progress often looks like: fewer urgent taps, longer gaps, and faster return to what matters (even if anxiety still pops up).", "progressFooter": "If you want a daily “one look” routine: check stats once in the evening, not during the day.", "language": "Language", "clearConfirm": "Are you sure? This will permanently reset all your C.A.T stats on this device.", "resetDone": "Reset done. Tap C.A.T when you notice anxiety rising.", "allCleared": "All data cleared on this device. Ready."}, "prompts": {"core": ["Take one slow breath in… and out… (just once).", "Name 5 things you can see. Then stop.", "Feel your feet on the floor for 5 seconds.", "Relax your shoulders by 1cm.", "Unclench your jaw. Tiny reset.", "Count backwards from 20 to 12. Stop.", "Pick a colour. Spot 3 of it nearby.", "Name 4 foods. Done.", "Name 3 places you’ve been. Done.", "Touch something with texture (fabric, wood). Notice it for 5 seconds.", "Put one hand on your chest and feel one breath.", "Label it neutrally: “This is anxiety. It’s uncomfortable, not dangerous.”", "Choose the next 30 seconds of your current task and do only that.", "Look for 2 rectangles and 1 circle in the room.", "Blink slowly 10 times.", "Take a sip of water and notice the temperature.", "Count 7 sounds around you (not inside your head).", "Do a micro‑tidy: move one item to where it belongs.", "Ask: “What is the smallest next step?” Do that step.", "Let your belly soften for one breath.", "Press your toes into the floor for 3 seconds. Release.", "Name one thing you can do later. Not now.", "Put your attention on your hands for 5 seconds.", "Say (silently): “I can feel this and still continue.”", "Slowly trace a square in the air with your finger.", "Choose a neutral object and describe it in one sentence."], "playful": ["Imagine a cat frying an egg with intense concentration. 🍳🐈", "Picture a cat wearing reading glasses, judging your worries politely.", "Imagine a cat kneading dough… but it’s kneading your anxiety into a tiny loaf.", "Visualise a cat pushing your anxious thoughts off a table. *thunk*", "Imagine a cat doing 3 push‑ups, then dramatically flopping on the floor.", "Picture a cat as a therapist: it says “mmhmm” then asks for snacks.", "Imagine a cat using a tiny laptop to file your worry under: ‘Not urgent’.", "Picture a cat herding your thoughts into a box and sitting on the lid.", "Imagine a cat in a cape yelling: “Behold! Mild calm!”", "Visualise a cat turning your worry into a ball of yarn… then walking away.", "Imagine a cat closing 37 tabs in your brain: *click click click*", "Picture a cat doing yoga. It’s surprisingly smug about it.", "Imagine a cat as a bouncer: “Sorry, panic. Not on the list.”", "Visualise a cat making tea. It stirs once, nods, and says “good enough.”", "Picture a cat gently tapping a ‘snooze’ button on your stress response.", "Imagine a cat chasing a laser pointer labeled ‘what if’. It never catches it.", "Picture a cat filing a complaint with the universe. The universe ignores it.", "Imagine a cat escorting you back to your task like a tiny manager.", "Visualise a cat putting your worry in a jar and tightening the lid.", "Imagine a cat wearing a tiny crown: “You are under my calm jurisdiction.”"], "follow": ["Nice. Now do the next small thing.", "Good. Back to what you were doing.", "Done. Let it be there and continue.", "Great — attention outward again.", "Return to your activity."]}, "ttsLang": "en-GB"}, "fr": {"ui": {"pageTitle": "C.A.T — Outil pour apaiser l’anxiété", "headlineStrong": "Outil pour apaiser l’anxiété.", "headlineRest": "Appuie quand l’anxiété monte. Fais le prompt, puis continue.", "tagline": "Privé • Hors‑ligne • Sans compte", "tapLabel": "🐾 Appuie C.A.T", "readyText": "Prêt. Appuie quand l’anxiété monte (pas à chaque micro‑moment).", "voice": "🔊 Voix", "playful": "😺 Mode chat", "newPrompt": "Nouveau", "resetToday": "Réinitialiser aujourd’hui", "clearAll": "Tout effacer", "hint1": "Outil de recentrage rapide — pas un remplacement d’un avis médical.", "hint2": "Conseil : utilise‑le quand tu sens une <span class=\"warn\">spirale / boucle de soucis</span>, puis reviens à ta vie.", "footer": "Les données restent sur cet appareil via <span class=\"mono\">localStorage</span>. Rien n’est envoyé.", "progressTitle": "Progrès", "progressSub": "Stats douces. Évite de les regarder toute la journée.", "lblToday": "Appuis aujourd’hui", "lblAvg": "Moyenne (30 derniers jours)", "lblDays": "Jours utilisés (30 jours)", "lblGap": "Plus longue pause sans appui aujourd’hui", "sparkHdr": "30 derniers jours (appuis/jour)", "sparkHint": "Le progrès ressemble souvent à : moins d’appuis urgents, des pauses plus longues, et un retour plus rapide à ce qui compte (même si l’anxiété revient).", "progressFooter": "Routine “un coup d’œil” : regarde les stats une fois le soir, pas en journée.", "language": "Langue", "clearConfirm": "Tu es sûr ? Cela effacera définitivement toutes les stats C.A.T sur cet appareil.", "resetDone": "Réinitialisé. Appuie C.A.T quand l’anxiété monte.", "allCleared": "Données effacées sur cet appareil. Prêt."}, "prompts": {"core": ["Une respiration lente… inspire… expire… (une seule).", "Nomme 5 choses que tu vois. Puis stop.", "Sens tes pieds au sol 5 secondes.", "Baisse les épaules d’1 cm.", "Desserre la mâchoire. Mini reset.", "Compte à rebours de 20 à 12. Stop.", "Choisis une couleur. Repère‑en 3.", "Nomme 4 aliments. Terminé.", "Nomme 3 lieux où tu es allé. Terminé.", "Touche une texture (tissu, bois). Observe 5 secondes.", "Une main sur la poitrine. Sens une respiration.", "Phrase neutre : « C’est de l’anxiété. Inconfortable, pas dangereux. »", "Fais seulement les 30 prochaines secondes de ton activité.", "Trouve 2 rectangles et 1 cercle.", "Cligne lentement 10 fois.", "Bois une gorgée d’eau. Sens la température.", "Compte 7 sons autour de toi (pas dans ta tête).", "Micro‑rangement : replace un objet.", "« Quelle est la plus petite prochaine étape ? » Fais-la.", "Laisse le ventre se relâcher sur une respiration.", "Pousse les orteils dans le sol 3 secondes. Relâche.", "Une chose pour plus tard. Pas maintenant.", "Attention sur tes mains 5 secondes.", "« Je peux ressentir ça et continuer. »", "Trace un carré dans l’air avec le doigt.", "Décris un objet neutre en une phrase."], "playful": ["Imagine un chat qui fait cuire un œuf avec un sérieux absolu. 🍳🐈", "Un chat avec des lunettes, juge tes soucis poliment.", "Un chat ‘pétrit’… et pétrit ton anxiété en mini pain.", "Un chat pousse tes pensées anxieuses de la table. *plouf*", "Un chat fait 3 pompes puis s’effondre théâtralement.", "Chat‑thérapeute : « mmhmm » puis demande des snacks.", "Chat sur mini ordi : classe ton souci en « pas urgent ».", "Chat met tes pensées dans une boîte et s’assoit dessus.", "Chat en cape : « Calme léger ! »", "Chat transforme le souci en pelote… puis s’en va.", "Chat ferme 37 onglets dans ton cerveau : *clic clic*", "Chat fait du yoga. Très fier.", "Chat videur : « Désolé, panique. Pas sur la liste. »", "Chat fait du thé. Remue une fois. « Ça ira. »", "Chat appuie sur ‘snooze’ sur ton stress.", "Chat chasse un laser ‘et si…’. Ne l’attrape jamais.", "Chat dépose une plainte à l’univers. L’univers ignore.", "Chat te ramène à ta tâche comme un mini manager.", "Chat met le souci dans un bocal et serre le couvercle.", "Chat avec couronne : « Tu es sous ma juridiction calme. »"], "follow": ["Bien. Prochaine petite action.", "Parfait. Retour à ce que tu faisais.", "Fini. Laisse‑le là et continue.", "Très bien — attention vers l’extérieur.", "Retour à ton activité."]}, "ttsLang": "fr-FR"}, "de": {"ui": {"pageTitle": "C.A.T — Tool zum Beruhigen von Angst", "headlineStrong": "Tool zum Beruhigen von Angst.", "headlineRest": "Drück, wenn Angst hochkommt. Mach den Impuls, dann weiter.", "tagline": "Privat • Offline • Keine Konten", "tapLabel": "🐾 C.A.T drücken", "readyText": "Bereit. Drück, wenn Angst hochkommt (nicht bei jedem Mini‑Moment).", "voice": "🔊 Stimme", "playful": "😺 Katzen‑Modus", "newPrompt": "Neu", "resetToday": "Heute zurücksetzen", "clearAll": "Alles löschen", "hint1": "Schnelles Grounding‑Tool — ersetzt keine medizinische Hilfe.", "hint2": "Tipp: Nutze es bei <span class=\"warn\">Spirale / Sorgen‑Loop</span>, dann zurück ins Leben.", "footer": "Daten bleiben auf diesem Gerät via <span class=\"mono\">localStorage</span>. Nichts wird hochgeladen.", "progressTitle": "Fortschritt", "progressSub": "Sanfte Stats. Nicht den ganzen Tag anstarren.", "lblToday": "Taps heute", "lblAvg": "Durchschnitt (letzte 30 Tage)", "lblDays": "Tage genutzt (30 Tage)", "lblGap": "Längste „kein Tap“-Pause heute", "sparkHdr": "Letzte 30 Tage (Taps/Tag)", "sparkHint": "Fortschritt: weniger dringende Taps, längere Pausen und schneller zurück zu dem, was zählt (auch wenn Angst noch auftaucht).", "progressFooter": "„Ein Blick am Tag“: Stats abends einmal checken, nicht tagsüber.", "language": "Sprache", "clearConfirm": "Bist du sicher? Das löscht alle C.A.T‑Stats auf diesem Gerät dauerhaft.", "resetDone": "Zurückgesetzt. Drück C.A.T, wenn Angst hochkommt.", "allCleared": "Alle Daten auf diesem Gerät gelöscht. Bereit."}, "prompts": {"core": ["Einmal langsam einatmen… ausatmen… (nur einmal).", "Nenne 5 Dinge, die du siehst. Dann Stopp.", "Spür deine Füße am Boden 5 Sekunden.", "Schultern 1 cm fallen lassen.", "Kiefer lösen. Mini‑Reset.", "Rückwärts zählen von 20 bis 12. Stopp.", "Wähle eine Farbe. Finde 3 davon.", "Nenne 4 Essen. Fertig.", "Nenne 3 Orte. Fertig.", "Fühl eine Textur (Stoff, Holz) 5 Sekunden.", "Hand auf die Brust. Einen Atemzug spüren.", "Neutral: „Das ist Angst. Unangenehm, nicht gefährlich.“", "Mach nur die nächsten 30 Sekunden deiner Aufgabe.", "Finde 2 Rechtecke und 1 Kreis.", "Langsam 10x blinzeln.", "Einen Schluck Wasser. Temperatur merken.", "Zähle 7 Geräusche um dich herum.", "Mini‑Aufräumen: Leg 1 Ding weg.", "„Was ist der kleinste nächste Schritt?“ Tu ihn.", "Bauch weich werden lassen für einen Atemzug.", "Zehen 3 Sekunden in den Boden drücken. Loslassen.", "Eine Sache für später. Nicht jetzt.", "Auf deine Hände achten 5 Sekunden.", "„Ich kann das fühlen und trotzdem weitermachen.“", "Mit dem Finger ein Quadrat in die Luft zeichnen.", "Ein neutrales Objekt in 1 Satz beschreiben."], "playful": ["Stell dir eine Katze vor, die ein Ei brät – todernst. 🍳🐈", "Katze mit Lesebrille, bewertet Sorgen höflich.", "Katze knetet… und knetet deine Angst zu einem Mini‑Laib.", "Katze schubst Sorgen vom Tisch. *plumps*", "Katze macht 3 Liegestütze und floppt dramatisch.", "Katzen‑Therapeut: „mmhmm“ und verlangt Snacks.", "Katze am Mini‑Laptop: ordnet Sorge unter „nicht dringend“ ein.", "Katze sammelt Gedanken in eine Box und setzt sich drauf.", "Katze im Umhang: „Milde Ruhe!“", "Katze macht Sorge zu Wollknäuel… und geht weg.", "Katze schließt 37 Tabs im Kopf: *klick klick*", "Katze macht Yoga. Sehr smug.", "Katze als Türsteher: „Panik? Nicht auf der Liste.“", "Katze macht Tee. Rührt einmal. „Reicht.“", "Katze drückt Snooze auf deiner Stress‑Taste.", "Katze jagt Laser „was wäre wenn“. Fängt ihn nie.", "Katze beschwert sich beim Universum. Universum: egal.", "Katze bringt dich zurück zur Aufgabe wie ein Mini‑Manager.", "Katze steckt Sorge ins Glas und schraubt zu.", "Katze mit Krone: „Du stehst unter meiner Calm‑Hoheit.“"], "follow": ["Gut. Nächster kleiner Schritt.", "Top. Zurück zu dem, was du getan hast.", "Erledigt. Lassen und weitergehen.", "Sehr gut — Aufmerksamkeit nach außen.", "Zurück zur Aktivität."]}, "ttsLang": "de-DE"}, "es": {"ui": {"pageTitle": "C.A.T — Herramienta para calmar la ansiedad", "headlineStrong": "Herramienta para calmar la ansiedad.", "headlineRest": "Pulsa cuando suba la ansiedad. Haz el prompt y sigue.", "tagline": "Privado • Sin conexión • Sin cuentas", "tapLabel": "🐾 Pulsa C.A.T", "readyText": "Listo. Pulsa cuando suba la ansiedad (no en cada micro‑momento).", "voice": "🔊 Voz", "playful": "😺 Modo gato", "newPrompt": "Nuevo", "resetToday": "Reiniciar hoy", "clearAll": "Borrar todo", "hint1": "Herramienta rápida de grounding — no sustituye atención médica.", "hint2": "Consejo: úsalo cuando notes una <span class=\"warn\">espiral / bucle de preocupación</span>, y vuelve a tu vida.", "footer": "Los datos se quedan en este dispositivo con <span class=\"mono\">localStorage</span>. No se sube nada.", "progressTitle": "Progreso", "progressSub": "Estadísticas suaves. No las mires todo el día.", "lblToday": "Pulsaciones hoy", "lblAvg": "Promedio (últimos 30 días)", "lblDays": "Días usado (30 días)", "lblGap": "Mayor pausa sin pulsar hoy", "sparkHdr": "Últimos 30 días (puls./día)", "sparkHint": "El progreso suele ser: menos pulsaciones urgentes, pausas más largas y volver más rápido a lo importante (aunque la ansiedad aparezca).", "progressFooter": "Rutina “una mirada”: mira las stats una vez por la noche, no durante el día.", "language": "Idioma", "clearConfirm": "¿Seguro? Esto borrará permanentemente todas tus stats de C.A.T en este dispositivo.", "resetDone": "Reiniciado. Pulsa C.A.T cuando suba la ansiedad.", "allCleared": "Datos borrados en este dispositivo. Listo."}, "prompts": {"core": ["Una respiración lenta… inhala… exhala… (solo una).", "Nombra 5 cosas que ves. Luego stop.", "Siente los pies en el suelo 5 segundos.", "Baja los hombros 1 cm.", "Relaja la mandíbula. Mini reinicio.", "Cuenta hacia atrás de 20 a 12. Para.", "Elige un color. Encuentra 3.", "Nombra 4 comidas. Hecho.", "Nombra 3 lugares. Hecho.", "Toca una textura (tela, madera) 5 segundos.", "Mano en el pecho. Siente una respiración.", "Neutral: «Esto es ansiedad. Incómodo, no peligroso».", "Haz solo los próximos 30 segundos de tu tarea.", "Encuentra 2 rectángulos y 1 círculo.", "Parpadea lento 10 veces.", "Un sorbo de agua. Nota la temperatura.", "Cuenta 7 sonidos alrededor.", "Micro orden: coloca 1 cosa en su sitio.", "«¿Cuál es el paso más pequeño?» Hazlo.", "Suaviza el abdomen durante una respiración.", "Presiona los dedos del pie 3 segundos. Suelta.", "Una cosa para luego. No ahora.", "Atención en tus manos 5 segundos.", "«Puedo sentir esto y seguir.»", "Traza un cuadrado en el aire con el dedo.", "Describe un objeto neutro en 1 frase."], "playful": ["Imagina un gato friendo un huevo con seriedad total. 🍳🐈", "Gato con gafas, juzga tus preocupaciones con educación.", "Gato amasa… y amasa tu ansiedad en un mini pan.", "Gato tira tus pensamientos ansiosos de la mesa. *plaf*", "Gato hace 3 flexiones y se desploma dramáticamente.", "Gato terapeuta: “mmhmm” y pide snacks.", "Gato con mini portátil: archiva tu preocupación en “no urgente”.", "Gato mete tus pensamientos en una caja y se sienta encima.", "Gato con capa: “¡Calma suave!”", "Gato convierte la preocupación en ovillo… y se va.", "Gato cierra 37 pestañas en tu cerebro: *clic clic*", "Gato hace yoga. Muy orgulloso.", "Gato portero: “Pánico, no estás en la lista.”", "Gato hace té. Remueve una vez. “Vale.”", "Gato pulsa ‘snooze’ en tu estrés.", "Gato persigue el láser “¿y si…?”. Nunca lo atrapa.", "Gato presenta una queja al universo. El universo pasa.", "Gato te escolta de vuelta a la tarea como mini manager.", "Gato mete la preocupación en un tarro y lo cierra.", "Gato con corona: “Bajo mi jurisdicción calmada.”"], "follow": ["Bien. Siguiente cosa pequeña.", "Genial. Vuelve a lo que hacías.", "Listo. Déjalo estar y sigue.", "Perfecto — atención hacia fuera.", "Vuelve a tu actividad."]}, "ttsLang": "es-ES"}, "it": {"ui": {"pageTitle": "C.A.T — Strumento per calmare l’ansia", "headlineStrong": "Strumento per calmare l’ansia.", "headlineRest": "Premi quando l’ansia sale. Fai il prompt e poi continua.", "tagline": "Privato • Offline • Nessun account", "tapLabel": "🐾 Premi C.A.T", "readyText": "Pronto. Premi quando l’ansia sale (non ogni micro‑momento).", "voice": "🔊 Voce", "playful": "😺 Modalità gatto", "newPrompt": "Nuovo", "resetToday": "Reset oggi", "clearAll": "Cancella tutto", "hint1": "Strumento rapido di grounding — non sostituisce cure mediche.", "hint2": "Consiglio: usalo quando senti una <span class=\"warn\">spirale / loop di preoccupazione</span>, poi torna alla vita.", "footer": "I dati restano su questo dispositivo con <span class=\"mono\">localStorage</span>. Nulla viene caricato.", "progressTitle": "Progresso", "progressSub": "Statistiche leggere. Non fissarle tutto il giorno.", "lblToday": "Tap oggi", "lblAvg": "Media (ultimi 30 giorni)", "lblDays": "Giorni usato (30 giorni)", "lblGap": "Pausa più lunga senza tap oggi", "sparkHdr": "Ultimi 30 giorni (tap/giorno)", "sparkHint": "Il progresso spesso è: meno tap urgenti, pause più lunghe e ritorno più rapido a ciò che conta (anche se l’ansia torna).", "progressFooter": "Routine “un’occhiata”: controlla le stats una volta la sera, non durante il giorno.", "language": "Lingua", "clearConfirm": "Sei sicuro? Questo cancellerà definitivamente tutte le stats C.A.T su questo dispositivo.", "resetDone": "Reset fatto. Premi C.A.T quando l’ansia sale.", "allCleared": "Dati cancellati su questo dispositivo. Pronto."}, "prompts": {"core": ["Un respiro lento… inspira… espira… (solo uno).", "Nomina 5 cose che vedi. Poi stop.", "Senti i piedi a terra 5 secondi.", "Abbassa le spalle di 1 cm.", "Rilassa la mascella. Mini reset.", "Conta all’indietro da 20 a 12. Stop.", "Scegli un colore. Trova 3 cose.", "Nomina 4 cibi. Fatto.", "Nomina 3 luoghi. Fatto.", "Tocca una texture (tessuto, legno) 5 secondi.", "Mano sul petto. Senti un respiro.", "Neutrale: «È ansia. Scomoda, non pericolosa».", "Fai solo i prossimi 30 secondi della tua attività.", "Trova 2 rettangoli e 1 cerchio.", "Lampeggia lentamente 10 volte.", "Un sorso d’acqua. Nota la temperatura.", "Conta 7 suoni intorno.", "Micro riordino: rimetti a posto 1 cosa.", "«Qual è il passo più piccolo?» Fallo.", "Ammorbidisci la pancia per un respiro.", "Premi le dita dei piedi 3 secondi. Rilascia.", "Una cosa per dopo. Non ora.", "Attenzione sulle mani 5 secondi.", "«Posso sentirlo e continuare».", "Traccia un quadrato nell’aria col dito.", "Descrivi un oggetto neutro in 1 frase."], "playful": ["Immagina un gatto che frigge un uovo con serietà assoluta. 🍳🐈", "Gatto con occhiali, giudica le preoccupazioni con gentilezza.", "Gatto impasta… e impasta l’ansia in un mini pane.", "Gatto spinge i pensieri ansiosi giù dal tavolo. *tonk*", "Gatto fa 3 flessioni e poi crolla drammaticamente.", "Gatto terapeuta: “mmhmm” poi chiede snack.", "Gatto su mini laptop: archivia la preoccupazione in “non urgente”.", "Gatto mette i pensieri in una scatola e si siede sopra.", "Gatto col mantello: “Calma lieve!”", "Gatto trasforma la preoccupazione in gomitolo… e se ne va.", "Gatto chiude 37 schede nel cervello: *click click*", "Gatto fa yoga. Molto soddisfatto.", "Gatto buttafuori: “Panico? Non sei in lista.”", "Gatto fa il tè. Mescola una volta. “Basta così.”", "Gatto preme ‘snooze’ sullo stress.", "Gatto rincorre il laser “e se…?”. Non lo prende mai.", "Gatto fa un reclamo all’universo. L’universo ignora.", "Gatto ti riporta alla tua attività come mini manager.", "Gatto mette la preoccupazione in un barattolo e chiude il coperchio.", "Gatto con corona: “Sotto la mia calma giurisdizione.”"], "follow": ["Bene. Prossima cosa piccola.", "Ottimo. Torna a quello che facevi.", "Fatto. Lascialo lì e continua.", "Perfetto — attenzione fuori.", "Torna alla tua attività."]}, "ttsLang": "it-IT"}};
+const KEY = "cat_calming_anxiety_tool_v1";
+
+function storageAvailable(){
+  try{
+    const k="__cat_test__";
+    localStorage.setItem(k,"1");
+    localStorage.removeItem(k);
+    return true;
+  }catch(e){ return false; }
+}
+
+function showStorageWarning(){
+  if(storageAvailable()) return;
+  let el = document.getElementById("storageWarn");
+  if(!el){
+    el = document.createElement("div");
+    el.id = "storageWarn";
+    el.style.marginTop = "10px";
+    el.style.padding = "10px 12px";
+    el.style.border = "1px solid rgba(255,255,255,.18)";
+    el.style.borderRadius = "12px";
+    el.style.background = "rgba(255, 145, 0, .08)";
+    el.style.color = "var(--text)";
+    el.style.fontSize = "13px";
+    el.innerHTML = "⚠️ Storage is blocked in this browser mode, so stats can’t be saved. Try a normal (non‑private) tab or another browser.";
+    const anchor = document.getElementById("prompt")?.parentElement;
+    (anchor || document.body).appendChild(el);
+  }
+}
+
+function ymd(d){
+  const yy = d.getFullYear();
+  const mm = String(d.getMonth()+1).padStart(2,"0");
+  const dd = String(d.getDate()).padStart(2,"0");
+  return `${yy}-${mm}-${dd}`;
+}
+function getToday(){ return ymd(new Date()); }
+
+function loadState(){ try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
+function saveState(s){ localStorage.setItem(KEY, JSON.stringify(s)); }
+
+function ensureDay(state, dayKey){
+  if(!state.days) state.days = {};
+  if(!state.days[dayKey]) state.days[dayKey] = { taps:0, firstTapAt:null, lastTapAt:null, longestGapMs:0 };
+  return state.days[dayKey];
+}
+
+function lastNDaysKeys(n){
+  const keys = [];
+  const base = new Date();
+  for(let i=n-1; i>=0; i--) {
+    const d = new Date(base);
+    d.setDate(base.getDate()-i);
+    keys.push(ymd(d));
+  }
+  return keys;
+}
+
+function msToNice(ms){
+  if(!ms || ms < 1000) return "—";
+  const mins = Math.floor(ms/60000);
+  const hrs = Math.floor(mins/60);
+  const rMins = mins % 60;
+  if(hrs <= 0) return mins + "m";
+  return hrs + "h " + rMins + "m";
+}
+
+function getLang(){
+  const s = loadState();
+  const lang = (s.lang && I18N[s.lang]) ? s.lang : "en";
+  return lang;
+}
+function setLang(lang){
+  const s = loadState();
+  s.lang = (I18N[lang] ? lang : "en");
+  saveState(s);
+}
+
+function pickPrompt(lang, catMode){
+  const pack = I18N[lang] || I18N.en;
+  const core = pack.prompts.core;
+  const playful = pack.prompts.playful;
+  const follow = pack.prompts.follow;
+
+  const bank = catMode ? core.concat(playful) : core.slice();
+  const main = bank[Math.floor(Math.random()*bank.length)];
+  const tail = follow[Math.floor(Math.random()*follow.length)];
+  return main + " " + tail;
+}
+
+function speak(text, lang){
+  if(!("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.0; u.pitch = 1.0;
+    u.lang = (I18N[lang] && I18N[lang].ttsLang) ? I18N[lang].ttsLang : "en-GB";
+    window.speechSynthesis.speak(u);
+  } catch(e){}
+}
+
+function recordTap(){
+  const state = loadState();
+  const t = getToday();
+  const day = ensureDay(state, t);
+  const now = Date.now();
+
+  day.taps = (day.taps || 0) + 1;
+  if(!day.firstTapAt) day.firstTapAt = now;
+  if(day.lastTapAt){
+    const gap = now - day.lastTapAt;
+    if(gap > (day.longestGapMs || 0)) day.longestGapMs = gap;
+  }
+  day.lastTapAt = now;
+
+  saveState(state);
+}
+
+function computeStats(){
+  const state = loadState();
+  const todayKey = getToday();
+  const today = ensureDay(state, todayKey);
+
+  const keys30 = lastNDaysKeys(30);
+  const vals = keys30.map(k => (state.days && state.days[k] ? (state.days[k].taps||0) : 0));
+
+  const total = vals.reduce((a,b)=>a+b,0);
+  const daysUsed = vals.filter(v => v>0).length;
+  const avg = total / 30;
+
+  const last7 = vals.slice(23).reduce((a,b)=>a+b,0) / 7;
+  const prev7 = vals.slice(16,23).reduce((a,b)=>a+b,0) / 7;
+  let trend = "—";
+  if(prev7 > 0 || last7 > 0){
+    const delta = last7 - prev7;
+    const sign = delta > 0 ? "+" : "";
+    trend = `${sign}${delta.toFixed(1)} /day`;
+  }
+
+  saveState(state);
+  return { today: today.taps||0, bestGapMs: today.longestGapMs||0, avg30: avg, daysUsed, vals, trend };
+}
+
+function renderSpark(vals){
+  const w = 300, h = 80, pad = 6;
+  const max = Math.max(1, ...vals);
+  const min = 0;
+  const dx = (w - pad*2) / (vals.length - 1);
+  const pts = vals.map((v,i)=>{
+    const x = pad + i*dx;
+    const y = (h - pad) - ((v - min) / (max - min)) * (h - pad*2);
+    return [x,y];
+  });
+  let d = "";
+  pts.forEach((p,i)=>{ d += (i===0 ? "M" : " L") + p[0].toFixed(2) + " " + p[1].toFixed(2); });
+  document.getElementById("sparkPath").setAttribute("d", d);
+}
+
+function applyUI(lang){
+  const ui = (I18N[lang] && I18N[lang].ui) ? I18N[lang].ui : I18N.en.ui;
+
+  document.documentElement.setAttribute("lang", lang);
+  document.getElementById("pageTitle").textContent = ui.pageTitle;
+  document.getElementById("headlineStrong").textContent = ui.headlineStrong;
+  document.getElementById("headlineRest").textContent = ui.headlineRest;
+  document.getElementById("tagline").textContent = ui.tagline;
+  document.getElementById("tapLabel").textContent = ui.tapLabel;
+  document.getElementById("readyText").textContent = ui.readyText;
+
+  document.getElementById("voiceLabel").textContent = ui.voice;
+  document.getElementById("playLabel").textContent = ui.playful;
+
+  document.getElementById("newPromptLabel").textContent = ui.newPrompt;
+  document.getElementById("resetTodayLabel").textContent = ui.resetToday;
+  document.getElementById("clearAllLabel").textContent = ui.clearAll;
+  document.getElementById("langLabel").textContent = ui.language;
+
+  document.getElementById("hintLine1").textContent = ui.hint1;
+  document.getElementById("hintLine2").innerHTML = ui.hint2;
+  document.getElementById("footerLine").innerHTML = ui.footer;
+
+  document.getElementById("progressTitle").textContent = ui.progressTitle;
+  document.getElementById("progressSub").textContent = ui.progressSub;
+  document.getElementById("lblToday").textContent = ui.lblToday;
+  document.getElementById("lblAvg").textContent = ui.lblAvg;
+  document.getElementById("lblDays").textContent = ui.lblDays;
+  document.getElementById("lblGap").textContent = ui.lblGap;
+  document.getElementById("sparkHdrLabel").textContent = ui.sparkHdr;
+  document.getElementById("sparkHint").textContent = ui.sparkHint;
+  document.getElementById("progressFooter").textContent = ui.progressFooter;
+}
+
+function renderAll(){
+  const lang = getLang();
+  applyUI(lang);
+
+  const s = computeStats();
+  document.getElementById("todayNum").textContent = s.today;
+  document.getElementById("avg30Num").textContent = s.avg30.toFixed(1);
+  document.getElementById("daysUsedNum").textContent = s.daysUsed;
+  document.getElementById("bestGapNum").textContent = msToNice(s.bestGapMs);
+  document.getElementById("trendTxt").textContent = "trend: " + s.trend;
+  renderSpark(s.vals);
+}
+
+const voiceToggle = document.getElementById("voiceToggle");
+const catToggle = document.getElementById("playfulToggle");
+const elPrompt = document.getElementById("prompt");
+const langSelect = document.getElementById("langSelect");
+
+function setPrompt(text){ elPrompt.textContent = text; }
+
+document.getElementById("bigButton").addEventListener("click", () => {
+  recordTap();
+  const lang = getLang();
+  const text = pickPrompt(lang, catToggle.checked);
+  setPrompt(text);
+  if(voiceToggle.checked) speak(text, lang);
+  renderAll();
+});
+
+document.getElementById("newPrompt").addEventListener("click", () => {
+  const lang = getLang();
+  const text = pickPrompt(lang, catToggle.checked);
+  setPrompt(text);
+  if(voiceToggle.checked) speak(text, lang);
+});
+
+document.getElementById("resetToday").addEventListener("click", () => {
+  const state = loadState();
+  const t = getToday();
+  if(state.days && state.days[t]) state.days[t] = { taps:0, firstTapAt:null, lastTapAt:null, longestGapMs:0 };
+  saveState(state);
+  const ui = I18N[getLang()].ui || I18N.en.ui;
+  setPrompt(ui.resetDone);
+  renderAll();
+});
+
+document.getElementById("clearAll").addEventListener("click", () => {
+  const lang = getLang();
+  const ui = I18N[lang].ui || I18N.en.ui;
+  const ok = confirm(ui.clearConfirm);
+  if(!ok) return;
+
+  localStorage.removeItem(KEY);
+  setLang("en");
+  if(langSelect) langSelect.value = "en";
+  setPrompt(I18N.en.ui.allCleared);
+  showStorageWarning();
+  renderAll();
+});
+
+if(langSelect){
+  const cur = getLang();
+  langSelect.value = cur;
+  langSelect.addEventListener("change", (e) => {
+    const next = e.target.value;
+    setLang(next);
+    const text = pickPrompt(next, catToggle.checked);
+    setPrompt(text);
+    if(voiceToggle.checked) speak(text, next);
+    showStorageWarning();
+    renderAll();
+  });
+}
+
+showStorageWarning();
+renderAll();
+</script>
+</body>
+</html>
